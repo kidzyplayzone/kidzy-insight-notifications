@@ -21,3 +21,4 @@ After publishing, open the production Insight address in Safari and add it to th
 In Counter Apps Script Project Settings, update KIDZY_BILL_PUSH_URL to https://YOUR-SITE.netlify.app/.netlify/functions/bill-push and make sure KIDZY_BILL_PUSH_KEY matches PUSH_BILL_KEY. The existing Counter script reads these properties when it saves a bill. Put Insight in the background and check delivery from the next new bill.
 
 The optional TV page is at /tv.html. The direct Apps Script timer can remain in use to avoid Netlify polling charges.
+Notification setup updated.
