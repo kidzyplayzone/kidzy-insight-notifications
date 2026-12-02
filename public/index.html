@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#217e50">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/kidzy-iphone-icon.png">
+<title>Kidzy Insight</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f4;color:#194a34;font:16px system-ui;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+iframe{display:block;width:100%;height:100%;border:0}
+button,input{font:inherit;padding:8px;max-width:100%}
+p:empty{display:none}
+.insight-toolbar{display:flex;justify-content:flex-end;padding:4px 12px;background:#f3f7f4}
+#preferences{position:relative;z-index:1}
+#preferences summary{display:grid;place-items:center;list-style:none;width:44px;height:44px;border:1px solid #c9ded2;border-radius:10px;background:white;color:#194a34;box-shadow:0 2px 10px #194a3424;cursor:pointer}
+#preferences summary::-webkit-details-marker{display:none}
+.menu-icon{display:grid;gap:4px;width:20px}
+.menu-icon i{display:block;height:2px;background:currentColor;border-radius:1px}
+.settings-panel{position:absolute;top:50px;right:0;width:min(325px,calc(100vw - 24px));max-height:70dvh;overflow:auto;background:white;border:1px solid #c9ded2;border-radius:14px;padding:16px;box-shadow:0 8px 24px #194a3424}
+.settings-panel h2{margin:0 0 8px;font-size:18px}
+.settings-panel label,.settings-panel button,.settings-panel a{display:block;margin-top:10px}
+.settings-panel a[hidden]{display:none}
+</style>
+<header class="insight-toolbar">
+<details id="preferences">
+<summary aria-label="Insight settings" title="Insight settings"><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+<div class="settings-panel">
+<h2>Bill notifications</h2>
+<p>Add this site to your iPhone Home Screen from Safari, then open it from its icon.</p>
+<label>Notification setup key <input id="key" type="password" autocomplete="off"></label>
+<button id="enable" disabled>Enable bill notifications</button>
+<p id="status" role="status"></p>
+<a id="direct" hidden>Open Kidzy Insight directly</a>
+</div>
+</details>
+</header>
+<iframe id="insight" title="Kidzy Insight"></iframe>
+<script type="module" src="/notifications.js"></script>
+</html>
