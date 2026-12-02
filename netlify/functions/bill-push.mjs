@@ -1,0 +1,55 @@
+import { timingSafeEqual } from 'node:crypto';
+import { getStore } from '@netlify/blobs';
+import webPush from 'web-push';
+
+function authorized(request, secret) {
+  const supplied = Buffer.from(request.headers.get('authorization') || '');
+  const expected = Buffer.from('Bearer ' + secret);
+  return secret && supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+export default async request => {
+  const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,
+    INSIGHT_URL, PUSH_SETUP_KEY, PUSH_BILL_KEY } = process.env;
+  const reply = (body, status = 200) => Response.json(body, {status, headers:{'Cache-Control':'no-store'}});
+  if (![VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY,VAPID_SUBJECT,INSIGHT_URL,PUSH_SETUP_KEY,PUSH_BILL_KEY].every(Boolean)) {
+    return reply({error:'Bill notifications need to be configured.'}, 503);
+  }
+  if (request.method === 'GET') return reply({key:VAPID_PUBLIC_KEY, insight:INSIGHT_URL});
+  if (request.method !== 'POST') return reply({error:'Method not allowed.'}, 405);
+  let body;
+  try { body = await request.json(); } catch { return reply({error:'Invalid request.'},400); }
+  const store = getStore({name:'bill-push', consistency:'strong'});
+  if (body?.action === 'subscribe') {
+    if (!authorized(request,PUSH_SETUP_KEY)) return reply({error:'Incorrect notification setup key.'},401);
+    const subscription = body.subscription;
+    try {
+      const endpoint = new URL(subscription.endpoint);
+      if (endpoint.origin !== 'https://web.push.apple.com' && !/^https:\/\/[a-z0-9-]+\.push\.apple\.com$/.test(endpoint.origin)) throw Error();
+      if (endpoint.username || endpoint.password ||
+          !/^[\w-]{87}$/.test(subscription.keys.p256dh) ||
+          !/^[\w-]{22}$/.test(subscription.keys.auth)) throw Error();
+    } catch { return reply({error:'Enable notifications from Insight on your iPhone Home Screen.'},400); }
+    await store.setJSON('owner-iphone',subscription);
+    return reply({ok:true});
+  }
+  if (body?.action !== 'bill' || !authorized(request,PUSH_BILL_KEY)) return reply({error:'Not authorized.'},401);
+  if (!/^KZ-[a-z0-9-]{1,80}$/i.test(body.id) || !Number.isSafeInteger(body.paise) ||
+      body.paise < 0 || !['Cash','GPay','Cash + GPay'].includes(body.payment) && body.paise !== 0) {
+    return reply({error:'Invalid bill.'},400);
+  }
+  const subscription = await store.get('owner-iphone',{type:'json'});
+  if (!subscription) return reply({sent:false});
+  const amount = (body.paise / 100).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+  try {
+    await webPush.sendNotification(subscription, JSON.stringify({
+      id:body.id, body:amount + (body.paise ? ' · ' + body.payment : ' · No payment')
+    }), {TTL:3600,timeout:4500,vapidDetails:{subject:VAPID_SUBJECT,publicKey:VAPID_PUBLIC_KEY,privateKey:VAPID_PRIVATE_KEY}});
+    return reply({sent:true});
+  } catch (error) {
+    if ([404,410].includes(error.statusCode)) {
+      return reply({error:'The iPhone subscription expired. Enable notifications again.'},410);
+    }
+    return reply({error:'Push delivery failed.'},502);
+  }
+};
