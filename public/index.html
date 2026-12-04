@@ -1,20 +1,25 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#217e50">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f7f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/kidzy-iphone-icon.png">
 <title>Kidzy Insight</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f3f7f4;color:#194a34;font:16px system-ui;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+html,body{margin:0;background:#f3f7f4;overflow:hidden;overscroll-behavior:none}
+body{color:#194a34;font:16px system-ui;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 iframe{display:block;width:100%;height:100%;border:0}
 button,input{font:inherit;padding:8px;max-width:100%}
 p:empty{display:none}
-.insight-toolbar{display:flex;justify-content:flex-end;padding:4px 12px;background:#f3f7f4}
+.insight-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:4px 12px;background:#f3f7f4}
 #preferences{position:relative;z-index:1}
-#preferences summary{display:grid;place-items:center;list-style:none;width:44px;height:44px;border:1px solid #c9ded2;border-radius:10px;background:white;color:#194a34;box-shadow:0 2px 10px #194a3424;cursor:pointer}
+#refresh-insight,#preferences summary{display:grid;place-items:center;list-style:none;width:44px;height:44px;border:1px solid #c9ded2;border-radius:10px;background:white;color:#194a34;box-shadow:0 2px 10px #194a3424;cursor:pointer}
+#refresh-insight{font-size:24px;line-height:1;padding:0}
+#refresh-insight:disabled{opacity:.55;cursor:default}
 #preferences summary::-webkit-details-marker{display:none}
 .menu-icon{display:grid;gap:4px;width:20px}
 .menu-icon i{display:block;height:2px;background:currentColor;border-radius:1px}
@@ -24,6 +29,7 @@ p:empty{display:none}
 .settings-panel a[hidden]{display:none}
 </style>
 <header class="insight-toolbar">
+<button id="refresh-insight" type="button" aria-label="Refresh Insight" title="Refresh Insight" disabled>⟳</button>
 <details id="preferences">
 <summary aria-label="Insight settings" title="Insight settings"><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
 <div class="settings-panel">
@@ -37,5 +43,19 @@ p:empty{display:none}
 </details>
 </header>
 <iframe id="insight" title="Kidzy Insight"></iframe>
+<script>
+(() => {
+  const frame = document.getElementById('insight');
+  const refresh = document.getElementById('refresh-insight');
+  frame.addEventListener('load', () => {
+    refresh.disabled = !frame.hasAttribute('src');
+  });
+  refresh.addEventListener('click', () => {
+    if (refresh.disabled) return;
+    refresh.disabled = true;
+    frame.src = frame.src;
+  });
+})();
+</script>
 <script type="module" src="/notifications.js"></script>
 </html>
