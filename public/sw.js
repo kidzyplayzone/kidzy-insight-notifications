@@ -1,6 +1,6 @@
 self.addEventListener('push', event => {
   const data = event.data.json();
-  event.waitUntil(self.registration.showNotification('New Kidzy bill', {
+  event.waitUntil(self.registration.showNotification(data.title || 'New Kidzy bill', {
     body:data.body, tag:data.id, icon:'/kidzy-k.png'
   }));
 });

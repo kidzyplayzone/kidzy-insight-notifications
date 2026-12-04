@@ -40,10 +40,19 @@ export default async request => {
   }
   const subscription = await store.get('owner-iphone',{type:'json'});
   if (!subscription) return reply({sent:false});
+  const durations = new Map([
+    ['30 mins','30 Mins'], ['1 hour','1 Hour'], ['2 hours','2 Hours'],
+    ['Unlimited','Unlimited'], ['Free Visit','Free Visit']
+  ]);
+  const duration = durations.get(body.duration);
+  const kids = body.kids;
+  const title = Number.isInteger(kids) && kids > 0 && kids <= 30 && duration
+    ? kids + (kids === 1 ? ' Kid · ' : ' Kids · ') + duration
+    : 'New Kidzy bill';
   const amount = (body.paise / 100).toLocaleString('en-IN',{style:'currency',currency:'INR'});
   try {
     await webPush.sendNotification(subscription, JSON.stringify({
-      id:body.id, body:amount + (body.paise ? ' · ' + body.payment : ' · No payment')
+      id:body.id, title, body:amount + (body.paise ? ' · ' + body.payment : ' · No payment')
     }), {TTL:3600,timeout:4500,vapidDetails:{subject:VAPID_SUBJECT,publicKey:VAPID_PUBLIC_KEY,privateKey:VAPID_PRIVATE_KEY}});
     return reply({sent:true});
   } catch (error) {
