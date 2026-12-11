@@ -33,8 +33,18 @@ export default async request => {
     await store.setJSON('owner-iphone',subscription);
     return reply({ok:true});
   }
-  if (body?.action !== 'bill' || !authorized(request,PUSH_BILL_KEY)) return reply({error:'Not authorized.'},401);
-  if (!/^KZ-[a-z0-9-]{1,80}$/i.test(body.id) || !Number.isSafeInteger(body.paise) ||
+  if (!['bill','attendance'].includes(body?.action) || !authorized(request,PUSH_BILL_KEY)) {
+    return reply({error:'Not authorized.'},401);
+  }
+  const attendance = body.action === 'attendance';
+  const names = new Map([['shahala','SHAHALA P.K'],['shiji','SHIJI JAMES']]);
+  if (attendance) {
+    if (!names.has(body.staff) || !['in','out'].includes(body.kind) ||
+        !/^attendance-\d{4}-\d{2}-\d{2}-(?:shahala|shiji)-(?:in|out)$/.test(body.id) ||
+        !/^(?:[1-9]|1[0-2]):[0-5]\d:[0-5]\d (?:AM|PM)$/.test(body.time)) {
+      return reply({error:'Invalid attendance alert.'},400);
+    }
+  } else if (!/^KZ-[a-z0-9-]{1,80}$/i.test(body.id) || !Number.isSafeInteger(body.paise) ||
       body.paise < 0 || !['Cash','GPay','Cash + GPay'].includes(body.payment) && body.paise !== 0) {
     return reply({error:'Invalid bill.'},400);
   }
@@ -49,10 +59,13 @@ export default async request => {
   const title = Number.isInteger(kids) && kids > 0 && kids <= 30 && duration
     ? kids + (kids === 1 ? ' Kid · ' : ' Kids · ') + duration
     : 'New Kidzy bill';
-  const amount = (body.paise / 100).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+  const amount = ((body.paise || 0) / 100).toLocaleString('en-IN',{style:'currency',currency:'INR'});
   try {
     await webPush.sendNotification(subscription, JSON.stringify({
-      id:body.id, title, body:amount + (body.paise ? ' · ' + body.payment : ' · No payment')
+      id:body.id,
+      title:attendance ? (body.kind === 'in' ? 'Staff checked in' : 'Staff checked out') : title,
+      body:attendance ? names.get(body.staff) + ' · ' + body.time :
+        amount + (body.paise ? ' · ' + body.payment : ' · No payment')
     }), {TTL:3600,timeout:4500,vapidDetails:{subject:VAPID_SUBJECT,publicKey:VAPID_PUBLIC_KEY,privateKey:VAPID_PRIVATE_KEY}});
     return reply({sent:true});
   } catch (error) {
